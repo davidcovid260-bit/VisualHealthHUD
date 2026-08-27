@@ -1,5 +1,5 @@
 --// VISUAL HEALTH HUD
---// Visual only. Does not modify health, damage, weapons or remotes.
+--// Visual only.
 
 if getgenv and getgenv().VisualHealthHUD then
     return
@@ -25,22 +25,26 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 --------------------------------------------------
 
 local SETTINGS = {
-    -- Distance at which other players' HP/damage/regeneration disappear
-    MaxDistance = 35,
 
-    -- Regeneration of 1 HP is ignored
-    MinimumRegenToShow = 2,
+    -- Other players visibility distance
+    MaxDistance = 150,
+
+    -- +5 HP is ignored
+    MinimumRegenToShow = 5,
 
     -- Damage sounds
-    SmallDamageSound = "rbxassetid://103880405937354",
-    BigDamageSound = "rbxassetid://137842884849910",
+    SmallDamageSound =
+        "rbxassetid://103880405937354",
+
+    BigDamageSound =
+        "rbxassetid://137842884849910",
 
     -- Regen sound
-    RegenSound = "rbxassetid://99621039944441",
+    RegenSound =
+        "rbxassetid://99621039944441",
 
-    -- Damage number lifetime
     DamageLifetime = 0.9,
-    DamageRise = 2.6,
+    DamageRise = 2.6
 }
 
 --------------------------------------------------
@@ -51,7 +55,6 @@ local function GetHealthColor(percent)
 
     percent = math.clamp(percent, 0, 1)
 
-    -- 0-25% = RED
     if percent <= 0.25 then
 
         return Color3.fromRGB(
@@ -60,7 +63,6 @@ local function GetHealthColor(percent)
             55
         )
 
-    -- 25-50% = RED -> YELLOW
     elseif percent <= 0.50 then
 
         local t =
@@ -72,7 +74,6 @@ local function GetHealthColor(percent)
             55
         )
 
-    -- 50-100% = YELLOW -> GREEN
     else
 
         local t =
@@ -155,8 +156,7 @@ GUI.ZIndexBehavior =
 GUI.Parent = PlayerGui
 
 --------------------------------------------------
--- MAIN HEALTH HUD
--- 1.5x SIZE
+-- MAIN HUD
 --------------------------------------------------
 
 local HUD =
@@ -166,9 +166,11 @@ HUD.Name =
     "Health"
 
 HUD.AnchorPoint =
-    Vector2.new(0, 0.5)
+    Vector2.new(
+        0,
+        0.5
+    )
 
--- Far left, approximately 2cm from screen edge
 HUD.Position =
     UDim2.new(
         0,
@@ -177,7 +179,6 @@ HUD.Position =
         0
     )
 
--- Previous 325x47 -> approximately 1.5x
 HUD.Size =
     UDim2.fromOffset(
         488,
@@ -188,14 +189,11 @@ HUD.BackgroundTransparency = 1
 HUD.Parent = GUI
 
 --------------------------------------------------
--- HEALTH ICON
+-- ICON
 --------------------------------------------------
 
 local Icon =
     Instance.new("Frame")
-
-Icon.Name =
-    "Icon"
 
 Icon.Position =
     UDim2.fromOffset(
@@ -230,12 +228,10 @@ IconStroke.Color =
     )
 
 IconStroke.Thickness = 3
-
-IconStroke.Parent =
-    Icon
+IconStroke.Parent = Icon
 
 --------------------------------------------------
--- PLUS ICON
+-- PLUS
 --------------------------------------------------
 
 local PlusVertical =
@@ -301,7 +297,7 @@ PlusHorizontal.BorderSizePixel = 0
 PlusHorizontal.Parent = Icon
 
 --------------------------------------------------
--- HEALTH TEXT
+-- HEALTH TITLE
 --------------------------------------------------
 
 local Title =
@@ -397,7 +393,7 @@ Percent.TextXAlignment =
 Percent.Parent = HUD
 
 --------------------------------------------------
--- BAR BACK
+-- BAR
 --------------------------------------------------
 
 local BarBack =
@@ -434,9 +430,6 @@ BarBack.Parent = HUD
 local Delayed =
     Instance.new("Frame")
 
-Delayed.Name =
-    "Delayed"
-
 Delayed.Size =
     UDim2.fromScale(
         1,
@@ -464,9 +457,6 @@ Delayed.Parent = BarBack
 local Fill =
     Instance.new("Frame")
 
-Fill.Name =
-    "Fill"
-
 Fill.Size =
     UDim2.fromScale(
         1,
@@ -485,7 +475,7 @@ Fill.ZIndex = 2
 Fill.Parent = BarBack
 
 --------------------------------------------------
--- SOUND FUNCTION
+-- SOUND
 --------------------------------------------------
 
 local function PlaySound(
@@ -493,18 +483,13 @@ local function PlaySound(
     parent
 )
 
-    if not soundId then
-        return
-    end
-
     local sound =
         Instance.new("Sound")
 
     sound.SoundId =
         soundId
 
-    sound.Volume =
-        1
+    sound.Volume = 1
 
     sound.Parent =
         parent or GUI
@@ -540,19 +525,37 @@ end
 local function DamageNumber(
     character,
     amount,
-    healing
+    healing,
+    ignoreDistance
 )
 
-    if not IsNearPlayer(character) then
-        return
+    --------------------------------------------------
+    -- DISTANCE
+    --------------------------------------------------
+
+    if not ignoreDistance then
+
+        if not IsNearPlayer(
+            character
+        ) then
+            return
+        end
+
     end
 
-    -- +1 HP is completely ignored
+    --------------------------------------------------
+    -- IGNORE +1
+    --------------------------------------------------
+
     if healing
         and amount < SETTINGS.MinimumRegenToShow
     then
         return
     end
+
+    --------------------------------------------------
+    -- ROOT
+    --------------------------------------------------
 
     local root =
         character:FindFirstChild(
@@ -810,6 +813,7 @@ local function DamageNumber(
                 ):Play()
 
             end
+
         end
     )
 
@@ -826,7 +830,7 @@ local function DamageNumber(
 end
 
 --------------------------------------------------
--- OVERHEAD HP
+-- OTHER PLAYER OVERHEAD
 --------------------------------------------------
 
 local OverheadConnections = {}
@@ -862,11 +866,12 @@ local function RemoveOverhead(
         if gui then
             gui:Destroy()
         end
+
     end
 end
 
 --------------------------------------------------
--- CREATE OVERHEAD
+-- CREATE OTHER PLAYER HP
 --------------------------------------------------
 
 local function CreateOverhead(
@@ -1122,7 +1127,7 @@ local function CreateOverhead(
     )
 
     --------------------------------------------------
-    -- HEARTBEAT
+    -- HP MONITOR
     --------------------------------------------------
 
     table.insert(
@@ -1147,38 +1152,28 @@ local function CreateOverhead(
                         currentHealth
                         - lastHealth
 
-                    -- Only show damage/recovery
-                    -- while inside 35 studs
+                    if difference < 0 then
 
-                    if IsNearPlayer(
-                        character
-                    ) then
+                        DamageNumber(
+                            character,
+                            math.abs(
+                                difference
+                            ),
+                            false,
+                            false
+                        )
 
-                        if difference < 0 then
+                    elseif difference >=
+                        SETTINGS.MinimumRegenToShow
+                    then
 
-                            DamageNumber(
-                                character,
-                                math.abs(
-                                    difference
-                                ),
-                                false
-                            )
+                        DamageNumber(
+                            character,
+                            difference,
+                            true,
+                            false
+                        )
 
-                        elseif difference > 0 then
-
-                            -- +1 is ignored
-                            if difference >=
-                                SETTINGS.MinimumRegenToShow
-                            then
-
-                                DamageNumber(
-                                    character,
-                                    difference,
-                                    true
-                                )
-
-                            end
-                        end
                     end
 
                     Update(
@@ -1216,7 +1211,7 @@ local function CreateOverhead(
 end
 
 --------------------------------------------------
--- PLAYERS
+-- SETUP PLAYERS
 --------------------------------------------------
 
 local function SetupPlayer(
@@ -1279,7 +1274,7 @@ Players.PlayerRemoving:Connect(
 )
 
 --------------------------------------------------
--- OWN HEALTH
+-- OWN PLAYER
 --------------------------------------------------
 
 local OwnConnection
@@ -1293,6 +1288,7 @@ local function SetupOwnCharacter(
         OwnConnection:Disconnect()
 
         OwnConnection = nil
+
     end
 
     local humanoid =
@@ -1301,7 +1297,13 @@ local function SetupOwnCharacter(
             10
         )
 
-    if not humanoid then
+    local root =
+        character:WaitForChild(
+            "HumanoidRootPart",
+            10
+        )
+
+    if not humanoid or not root then
         return
     end
 
@@ -1330,19 +1332,11 @@ local function SetupOwnCharacter(
                 percent
             )
 
-        --------------------------------------------------
-        -- PERCENT
-        --------------------------------------------------
-
         Percent.Text =
             math.floor(
                 percent * 100
             )
             .. "%"
-
-        --------------------------------------------------
-        -- MAIN BAR
-        --------------------------------------------------
 
         TweenService:Create(
             Fill,
@@ -1365,10 +1359,6 @@ local function SetupOwnCharacter(
             }
 
         ):Play()
-
-        --------------------------------------------------
-        -- ICON
-        --------------------------------------------------
 
         TweenService:Create(
             Icon,
@@ -1405,10 +1395,6 @@ local function SetupOwnCharacter(
 
         ):Play()
 
-        --------------------------------------------------
-        -- DELAYED BAR
-        --------------------------------------------------
-
         task.delay(
             0.55,
             function()
@@ -1444,7 +1430,7 @@ local function SetupOwnCharacter(
     )
 
     --------------------------------------------------
-    -- HEARTBEAT
+    -- OWN HP MONITOR
     --------------------------------------------------
 
     OwnConnection =
@@ -1468,39 +1454,36 @@ local function SetupOwnCharacter(
                         - lastHealth
 
                     --------------------------------------------------
-                    -- OWN DAMAGE / REGEN SOUND
+                    -- OWN DAMAGE
                     --------------------------------------------------
 
                     if difference < 0 then
 
-                        -- Below 10
-                        if math.abs(
-                            difference
-                        ) < 10 then
+                        DamageNumber(
+                            character,
+                            math.abs(
+                                difference
+                            ),
+                            false,
+                            true
+                        )
 
-                            PlaySound(
-                                SETTINGS.SmallDamageSound,
-                                GUI
-                            )
+                    --------------------------------------------------
+                    -- OWN REGEN
+                    --------------------------------------------------
 
-                        -- 10 or more
-                        else
+                    elseif difference >=
+                        SETTINGS.MinimumRegenToShow
+                    then
 
-                            PlaySound(
-                                SETTINGS.BigDamageSound,
-                                GUI
-                            )
+                        DamageNumber(
+                            character,
+                            difference,
+                            true,
+                            true
+                        )
 
-                        end
-
-                    elseif difference >= SETTINGS.MinimumRegenToShow then
-
-    -- Regen sound only for +2 HP or more
-    PlaySound(
-        SETTINGS.RegenSound,
-        GUI
-    )
-        end
+                    end
 
                     UpdateOwn(
                         currentHealth
@@ -1514,7 +1497,7 @@ local function SetupOwnCharacter(
 end
 
 --------------------------------------------------
--- INITIALIZE
+-- INITIALIZE OWN PLAYER
 --------------------------------------------------
 
 if LocalPlayer.Character then
