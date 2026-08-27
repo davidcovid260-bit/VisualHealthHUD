@@ -30,7 +30,7 @@ local SETTINGS = {
     MaxDistance = 100,
 
     -- +5 HP is ignored
-    MinimumRegenToShow = 5,
+    MinimumRegenToShow = 3,
 
     -- Damage sounds
     SmallDamageSound =
