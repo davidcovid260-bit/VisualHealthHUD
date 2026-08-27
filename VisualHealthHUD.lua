@@ -27,7 +27,7 @@ local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 local SETTINGS = {
 
     -- Other players visibility distance
-    MaxDistance = 150,
+    MaxDistance = 100,
 
     -- +5 HP is ignored
     MinimumRegenToShow = 5,
